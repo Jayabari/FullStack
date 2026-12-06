@@ -1,0 +1,330 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Last Over - Cricket Game</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #eaf4ff;
+            text-align: center;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .game {
+            max-width: 600px;
+            margin: auto;
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px #bbb;
+        }
+
+        h1 {
+            color: #15803d;
+        }
+
+        .scoreboard {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            background: #dcfce7;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .pitch {
+            height: 220px;
+            background: #65a30d;
+            border-radius: 10px;
+            position: relative;
+            overflow: hidden;
+            margin: 15px 0;
+        }
+
+        .pitch::after {
+            content: "";
+            position: absolute;
+            width: 80px;
+            height: 100%;
+            background: #d6b889;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .batter {
+            position: absolute;
+            bottom: 25px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 45px;
+            z-index: 2;
+        }
+
+        .ball {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 18px;
+            height: 18px;
+            background: red;
+            border-radius: 50%;
+            z-index: 3;
+        }
+
+        .ball.move {
+            animation: bowl 1.2s linear;
+        }
+
+        @keyframes bowl {
+            from { top: 15px; }
+            to { top: 160px; }
+        }
+
+        button, select {
+            padding: 12px 18px;
+            margin: 5px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+
+        button {
+            background: #15803d;
+            color: white;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #166534;
+        }
+
+        button:disabled {
+            background: #9ca3af;
+            cursor: not-allowed;
+        }
+
+        #commentary {
+            font-weight: bold;
+            color: #1d4ed8;
+            min-height: 24px;
+        }
+
+        #result {
+            font-size: 22px;
+            font-weight: bold;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="game">
+    <h1>🏏 Last Over</h1>
+    <p>Chase your target in the final over!</p>
+
+    <label for="difficulty">Difficulty:</label>
+    <select id="difficulty">
+        <option value="easy">Easy</option>
+        <option value="medium" selected>Medium</option>
+        <option value="hard">Hard</option>
+    </select>
+
+    <div class="scoreboard">
+        <div>Runs Needed: <b id="needed">12</b></div>
+        <div>Balls Left: <b id="balls">6</b></div>
+        <div>Wickets: <b id="wickets">0</b></div>
+        <div>Score: <b id="score">0</b></div>
+    </div>
+
+    <div class="pitch">
+        <div class="ball" id="ball"></div>
+        <div class="batter">🏏</div>
+    </div>
+
+    <p id="commentary">Press Start Game to begin!</p>
+
+    <button id="start">Start Game</button>
+    <button id="hit" disabled>HIT! (Spacebar)</button>
+
+    <div id="result"></div>
+    <button id="again" hidden>Play Again</button>
+</div>
+
+<script>
+    let score = 0;
+    let balls = 6;
+    let wickets = 0;
+    let target = 12;
+    let running = false;
+    let started = false;
+    let ballTimer;
+    let ballStart;
+    let ballDuration = 1200;
+
+    const ball = document.getElementById("ball");
+    const hit = document.getElementById("hit");
+    const start = document.getElementById("start");
+    const again = document.getElementById("again");
+    const difficulty = document.getElementById("difficulty");
+
+    function updateScore() {
+        document.getElementById("score").textContent = score;
+        document.getElementById("needed").textContent =
+            Math.max(0, target - score);
+        document.getElementById("balls").textContent = balls;
+        document.getElementById("wickets").textContent = wickets;
+    }
+
+    function startGame() {
+        clearTimeout(ballTimer);
+
+        score = 0;
+        balls = 6;
+        wickets = 0;
+        running = true;
+        started = true;
+
+        document.getElementById("result").textContent = "";
+        document.getElementById("commentary").textContent = "Get ready!";
+        again.hidden = true;
+        start.disabled = true;
+        difficulty.disabled = true;
+        hit.disabled = true;
+
+        updateScore();
+        bowlBall();
+    }
+
+    function bowlBall() {
+        if (!running) return;
+
+        if (score >= target) {
+            finishGame(true);
+            return;
+        }
+
+        if (balls <= 0 || wickets >= 3) {
+            finishGame(false);
+            return;
+        }
+
+        const level = difficulty.value;
+
+        ballDuration = level === "easy" ? 1800 :
+                       level === "hard" ? 850 : 1200;
+
+        ball.style.animation = "none";
+        ball.style.top = "15px";
+
+        void ball.offsetWidth;
+
+        ball.style.animation = `bowl ${ballDuration}ms linear forwards`;
+
+        ballStart = Date.now();
+        running = true;
+        hit.disabled = false;
+
+        ballTimer = setTimeout(() => {
+            if (running) {
+                playShot(true);
+            }
+        }, ballDuration);
+    }
+
+    function playShot(missed) {
+        if (!running) return;
+
+        running = false;
+        clearTimeout(ballTimer);
+        hit.disabled = true;
+
+        balls--;
+
+        if (missed) {
+            if (Math.random() < 0.3) {
+                wickets++;
+                document.getElementById("commentary").textContent =
+                    "Bowled! You lost a wicket!";
+            } else {
+                document.getElementById("commentary").textContent =
+                    "Dot ball! No runs.";
+            }
+        } else {
+            const elapsed = Date.now() - ballStart;
+            const progress = elapsed / ballDuration;
+
+            if (progress >= 0.75 && progress <= 0.92) {
+                score += 6;
+                document.getElementById("commentary").textContent =
+                    "SIX! That's gone into the stands!";
+            } else if (progress >= 0.60 && progress < 0.75) {
+                score += 4;
+                document.getElementById("commentary").textContent =
+                    "FOUR! Beautiful shot!";
+            } else if (progress > 0.92 && progress <= 1) {
+                score += 1;
+                document.getElementById("commentary").textContent =
+                    "Late shot! One run.";
+            } else if (progress < 0.60) {
+                score += 1;
+                document.getElementById("commentary").textContent =
+                    "Early shot! One run.";
+            } else {
+                document.getElementById("commentary").textContent =
+                    "Missed it! Dot ball.";
+            }
+        }
+
+        updateScore();
+
+        if (score >= target) {
+            finishGame(true);
+        } else if (balls === 0 || wickets >= 3) {
+            finishGame(false);
+        } else {
+            ballTimer = setTimeout(bowlBall, 1200);
+        }
+    }
+
+    function finishGame(won) {
+        running = false;
+        started = false;
+        clearTimeout(ballTimer);
+        hit.disabled = true;
+        start.disabled = false;
+        difficulty.disabled = false;
+        again.hidden = false;
+
+        document.getElementById("result").textContent = won
+            ? "🏆 YOU WON! Great batting!"
+            : "😢 YOU LOST! Better luck next time!";
+
+        document.getElementById("commentary").textContent =
+            won ? "Target successfully chased!" : "Innings over!";
+    }
+
+    hit.addEventListener("click", () => playShot(false));
+
+    document.addEventListener("keydown", event => {
+        if (event.code === "Space" && !hit.disabled) {
+            event.preventDefault();
+            playShot(false);
+        }
+    });
+
+    start.addEventListener("click", startGame);
+    again.addEventListener("click", startGame);
+
+    updateScore();
+</script>
+
+</body>
+</html>
